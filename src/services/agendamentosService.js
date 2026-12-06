@@ -9,25 +9,23 @@ export async function listar() {
 
 export async function buscarPorId(id) {
 
-    const documento = await model.buscarPorId()
+    const documento = await model.buscarPorId(id);
     return documento;
 
 }
 
-export function listarHorarios(profissionalId) {
+export async function listarHorarios(profissionalId) {
 
-    return agendamentos.filter(
-        a => a.profissionalId == profissionalId
-    );
+    const horarios = await model.buscarPorProfissional(profissionalId);
+    return horarios;
 
 }
 
-export function criar(dados) {
+export async function criar(dados) {
 
-    const conflito = agendamentos.find(
-        a =>
-            a.profissionalId == dados.profissionalId &&
-            a.dataHora == dados.dataHora
+    const conflito = await model.buscarConflito(
+        dados.profissionalId,
+        dados.dataHora
     );
 
     if (conflito) {
@@ -38,31 +36,15 @@ export function criar(dados) {
 
     }
 
-    const novoAgendamento = {
-
-        id: agendamentos.length + 1,
-
-        clienteId: dados.clienteId,
-
-        profissionalId: dados.profissionalId,
-
-        servicoId: dados.servicoId,
-
-        dataHora: dados.dataHora
-
-    };
-
-    agendamentos.push(novoAgendamento);
+    const novoAgendamento = await model.criar(dados);
 
     return novoAgendamento;
 
 }
 
-export function atualizar(id, dados) {
+export async function atualizar(id, dados) {
 
-    const agendamento = agendamentos.find(
-        a => a.id == id
-    );
+    const agendamento = await model.buscarPorId(id);
 
     if (!agendamento) {
 
@@ -70,11 +52,10 @@ export function atualizar(id, dados) {
 
     }
 
-    const conflito = agendamentos.find(
-        a =>
-            a.profissionalId == dados.profissionalId &&
-            a.dataHora == dados.dataHora &&
-            a.id != id
+    const conflito = await model.buscarConflitoAtualizacao(
+        dados.profissionalId,
+        dados.dataHora,
+        id
     );
 
     if (conflito) {
@@ -85,29 +66,24 @@ export function atualizar(id, dados) {
 
     }
 
-    agendamento.clienteId = dados.clienteId;
-    agendamento.profissionalId = dados.profissionalId;
-    agendamento.servicoId = dados.servicoId;
-    agendamento.dataHora = dados.dataHora;
+    await model.atualizar(id, dados);
 
-    return agendamento;
+    return await model.buscarPorId(id);
 
 }
 
-export function excluir(id) {
+export async function excluir(id) {
 
-    const indice = agendamentos.findIndex(
-        a => a.id == id
-    );
+    const agendamento = await model.buscarPorId(id);
 
-    if (indice == -1) {
+    if (!agendamento) {
 
         return null;
 
     }
 
     const dataAgendamento = new Date(
-        agendamentos[indice].dataHora
+        agendamento.dataHora
     );
 
     const agora = new Date();
@@ -123,7 +99,7 @@ export function excluir(id) {
 
     }
 
-    agendamentos.splice(indice, 1);
+    await model.excluir(id);
 
     return true;
 
